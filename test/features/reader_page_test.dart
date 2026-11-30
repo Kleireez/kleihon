@@ -832,4 +832,36 @@ void main() {
     final barContext = tester.element(find.text('Judul k1'));
     expect(Theme.of(barContext).brightness, Brightness.dark);
   });
+
+  testWidgets('dims dan headers dari ChapterPage langsung dipasang ke ReaderPageImage', (
+    tester,
+  ) async {
+    useTallScreen(tester);
+    const expectedHeaders = {
+      'Referer': 'https://s1.shinigami.mx/',
+      'Origin': 'https://s1.shinigami.mx',
+    };
+    await tester.pumpWidget(
+      testApp(
+        source: source(
+          onPages: (chapterId) async => const [
+            ChapterPage(
+              index: 0,
+              imageUrl: 'file:///tmp/kleihon_dims_0.jpg',
+              width: 800,
+              height: 2000,
+              headers: expectedHeaders,
+            ),
+          ],
+        ),
+        router: readerRouter('c2'),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    final image = tester.widget<ReaderPageImage>(find.byType(ReaderPageImage));
+    expect(image.knownAspect, closeTo(2.5, 0.0001));
+    expect(image.headers, expectedHeaders);
+  });
 }

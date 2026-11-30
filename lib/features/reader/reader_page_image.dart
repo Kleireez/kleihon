@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:material_ui/material_ui.dart';
 
 /// Satu halaman reader. Mendukung URI file:// dan http(s). Gambar didekode
@@ -16,6 +17,7 @@ class ReaderPageImage extends StatefulWidget {
     required this.width,
     required this.decodeWidth,
     required this.onAspect,
+    this.headers,
     this.knownAspect,
     this.boxHeight,
     this.placeholderColor = const Color(0xFF101010),
@@ -23,6 +25,9 @@ class ReaderPageImage extends StatefulWidget {
   });
 
   final String url;
+
+  /// Header HTTP opsional untuk sumber yang memerlukan Referer/Origin.
+  final Map<String, String>? headers;
 
   /// Nomor halaman mulai dari 1, untuk pesan.
   final int number;
@@ -63,7 +68,7 @@ class _ReaderPageImageState extends State<ReaderPageImage> {
     if (uri.scheme == 'file') {
       base = FileImage(File.fromUri(uri));
     } else if (uri.scheme == 'http' || uri.scheme == 'https') {
-      base = NetworkImage(widget.url);
+      base = NetworkImage(widget.url, headers: widget.headers);
     } else {
       return null;
     }
@@ -90,7 +95,8 @@ class _ReaderPageImageState extends State<ReaderPageImage> {
   void didUpdateWidget(ReaderPageImage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.url != widget.url ||
-        oldWidget.decodeWidth != widget.decodeWidth) {
+        oldWidget.decodeWidth != widget.decodeWidth ||
+        !mapEquals(oldWidget.headers, widget.headers)) {
       _resolve(force: true);
     }
   }

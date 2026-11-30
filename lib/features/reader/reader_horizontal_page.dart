@@ -16,12 +16,14 @@ class HorizontalPageImage extends StatelessWidget {
     required this.decodeWidth,
     required this.fit,
     required this.onAspect,
+    this.headers,
     this.knownAspect,
     this.placeholderColor = const Color(0xFF101010),
     this.placeholderTextColor = const Color(0xFF6B6B6B),
   });
 
   final String url;
+  final Map<String, String>? headers;
   final int number;
   final double width;
   final double height;
@@ -37,6 +39,7 @@ class HorizontalPageImage extends StatelessWidget {
     if (fit == PageFit.height) {
       return ReaderPageImage(
         url: url,
+        headers: headers,
         number: number,
         width: width,
         decodeWidth: decodeWidth,
@@ -55,6 +58,7 @@ class HorizontalPageImage extends StatelessWidget {
         child: Center(
           child: ReaderPageImage(
             url: url,
+            headers: headers,
             number: number,
             width: width,
             decodeWidth: decodeWidth,

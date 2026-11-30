@@ -253,7 +253,10 @@ class DownloadService {
           page.imageUrl,
           options: Options(
             responseType: ResponseType.bytes,
-            headers: const {'User-Agent': 'KleiHon/$appVersion'},
+            headers: {
+              'User-Agent': 'KleiHon/$appVersion',
+              ...?page.headers,
+            },
           ),
         );
         final bytes = response.data;

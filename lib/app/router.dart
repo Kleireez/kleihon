@@ -6,6 +6,7 @@ import '../features/comic_detail/comic_detail_page.dart';
 import '../features/comic_detail/cover_picker_page.dart';
 import '../features/explore/explore_page.dart';
 import '../features/history/history_page.dart';
+import '../features/home/home_feed_page.dart';
 import '../features/home/home_page.dart';
 import '../features/library/library_page.dart';
 import '../features/reader/reader_page.dart';
@@ -29,6 +30,16 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: AppRoutes.home,
                 builder: (c, s) => const HomePage(),
+                routes: [
+                  GoRoute(
+                    path: 'feed/:section',
+                    builder: (c, s) => HomeFeedPage(
+                      section: HomeFeedSection.fromParam(
+                        s.pathParameters['section'],
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),

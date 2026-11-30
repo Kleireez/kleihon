@@ -5,6 +5,9 @@ import '../../app/theme/app_theme.dart';
 import '../../core/constants/app_info.dart';
 import '../../core/utils/app_logger.dart';
 import '../../core/utils/format_bytes.dart';
+import '../../data/sources/comic_source.dart';
+import '../../data/sources/mangadex_source.dart';
+import '../../data/sources/shinigami_source.dart';
 import '../../data/sources/source_providers.dart';
 import '../../shared/providers/active_source_provider.dart';
 import '../../shared/providers/history_providers.dart';
@@ -18,6 +21,19 @@ import 'privacy_policy.dart';
 
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
+
+  String _sourceSubtitle(ComicSource source) {
+    switch (source.id) {
+      case 'local':
+        return 'Berkas CBZ/ZIP yang diimpor ke perangkat';
+      case mangaDexSourceId:
+        return 'Katalog online resmi via api.mangadex.org';
+      case shinigamiSourceId:
+        return 'Katalog online Shinigami via api.shinigami.io';
+      default:
+        return 'Sumber katalog komik online';
+    }
+  }
 
   Future<bool> _confirm(
     BuildContext context, {
@@ -231,11 +247,7 @@ class SettingsPage extends ConsumerWidget {
                         : scheme.onSurfaceVariant,
                   ),
                   title: Text(sources[i].name),
-                  subtitle: Text(
-                    sources[i].id == 'local'
-                        ? 'Berkas CBZ/ZIP yang diimpor ke perangkat'
-                        : 'Katalog online resmi via api.mangadex.org',
-                  ),
+                  subtitle: Text(_sourceSubtitle(sources[i])),
                   trailing: sources[i].id == activeSourceId
                       ? Icon(Icons.check_rounded, color: scheme.primary)
                       : null,
@@ -314,7 +326,7 @@ class SettingsPage extends ConsumerWidget {
               const ListTile(
                 leading: Icon(Icons.public_outlined),
                 title: Text('Sumber online'),
-                subtitle: Text('Didukung oleh MangaDex API'),
+                subtitle: Text('Didukung oleh MangaDex & Shinigami'),
               ),
               const Divider(height: 1),
               ListTile(

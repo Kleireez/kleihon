@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/routes.dart';
 import '../../app/theme/app_theme.dart';
 import '../../core/errors/app_exception.dart';
+import '../../data/sources/shinigami_source.dart';
 import '../../data/sources/source_providers.dart';
 import '../../domain/entities/comic.dart';
 import '../../domain/entities/history.dart';
@@ -16,6 +17,7 @@ import '../../shared/widgets/comic_cover.dart';
 import '../../shared/widgets/comic_grid_tile.dart';
 import '../local_import/local_import_flow.dart';
 import '../settings/app_settings_providers.dart';
+import 'home_feed_page.dart';
 import 'home_providers.dart';
 
 class HomePage extends ConsumerWidget {
@@ -315,8 +317,21 @@ class HomePage extends ConsumerWidget {
             ),
             _SectionHeader(
               title: 'Terbaru',
-              onSeeAll: () => context.go(AppRoutes.explore),
+              onSeeAll: repository.supports(sourceId, SourceCapability.latest)
+                  ? () => context.push(
+                      AppRoutes.homeFeed(HomeFeedSection.latest.name),
+                    )
+                  : null,
             ),
+            if (registry.byId(sourceId) is ShinigamiSource)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: ShinigamiUpdateTabBar(
+                  selected: ref.watch(shinigamiUpdateTabProvider),
+                  onSelect: (tab) =>
+                      ref.read(shinigamiUpdateTabProvider.notifier).select(tab),
+                ),
+              ),
             _LatestSection(
               value: latest,
               onRetry: () => ref.invalidate(homeLatestProvider),
@@ -329,7 +344,9 @@ class HomePage extends ConsumerWidget {
             if (repository.supports(sourceId, SourceCapability.popular)) ...[
               _SectionHeader(
                 title: 'Populer',
-                onSeeAll: () => context.go(AppRoutes.explore),
+                onSeeAll: () => context.push(
+                  AppRoutes.homeFeed(HomeFeedSection.popular.name),
+                ),
               ),
               _LatestSection(
                 value: popular,
@@ -344,7 +361,9 @@ class HomePage extends ConsumerWidget {
             if (repository.supports(sourceId, SourceCapability.home)) ...[
               _SectionHeader(
                 title: 'Rekomendasi',
-                onSeeAll: () => context.go(AppRoutes.explore),
+                onSeeAll: () => context.push(
+                  AppRoutes.homeFeed(HomeFeedSection.recommended.name),
+                ),
               ),
               _LatestSection(
                 value: recommended,

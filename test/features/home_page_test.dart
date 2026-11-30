@@ -22,6 +22,10 @@ GoRouter homeRouter() => GoRouter(
   initialLocation: AppRoutes.home,
   routes: [
     GoRoute(path: AppRoutes.home, builder: (c, s) => const HomePage()),
+    GoRoute(
+      path: AppRoutes.homeFeedPattern,
+      builder: (c, s) => marker('FEED ${s.pathParameters['section']}'),
+    ),
     GoRoute(path: AppRoutes.explore, builder: (c, s) => marker('EXPLORE')),
     GoRoute(path: AppRoutes.library, builder: (c, s) => marker('LIBRARY')),
     GoRoute(
@@ -187,5 +191,25 @@ void main() {
     await tester.tap(find.text('Lanjut'));
     await tester.pumpAndSettle();
     expect(find.text('READER local/v1/ch142'), findsOneWidget);
+  });
+
+  testWidgets('Lihat semua pada Terbaru membuka halaman khusus terbaru, bukan Explore', (
+    tester,
+  ) async {
+    useTallScreen(tester);
+    final source = FakeComicSource(
+      'local',
+      capabilities: {SourceCapability.latest},
+      onLatest: (page) async => comics(['a'], page),
+    );
+
+    await tester.pumpWidget(testApp(source: source, router: homeRouter()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Lihat semua'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('FEED latest'), findsOneWidget);
+    expect(find.text('EXPLORE'), findsNothing);
   });
 }

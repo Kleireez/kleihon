@@ -33,6 +33,8 @@ class FakeComicSource extends ComicSource {
     this.id, {
     this.capabilities = const {},
     this.onLatest,
+    this.onPopular,
+    this.onHome,
     this.onSearch,
     this.onChapters,
     this.onPages,
@@ -45,6 +47,8 @@ class FakeComicSource extends ComicSource {
   final Set<SourceCapability> capabilities;
 
   final Future<PagedResult<Comic>> Function(int page)? onLatest;
+  final Future<PagedResult<Comic>> Function(int page)? onPopular;
+  final Future<HomeData> Function()? onHome;
   final Future<PagedResult<Comic>> Function(String query, int page)? onSearch;
   final Future<PagedResult<Chapter>> Function(String comicId, int page)?
   onChapters;
@@ -56,6 +60,14 @@ class FakeComicSource extends ComicSource {
   @override
   Future<PagedResult<Comic>> getLatest(int page) =>
       onLatest != null ? onLatest!(page) : super.getLatest(page);
+
+  @override
+  Future<PagedResult<Comic>> getPopular(int page) =>
+      onPopular != null ? onPopular!(page) : super.getPopular(page);
+
+  @override
+  Future<HomeData> getHome() =>
+      onHome != null ? onHome!() : super.getHome();
 
   @override
   Future<PagedResult<Comic>> search(String query, int page) =>

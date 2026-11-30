@@ -553,6 +553,13 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
         _pageWidth = width;
         _pageCount = pages.length;
 
+        // Jika sumber menyediakan dimensi panel (dims), pasang rasio tinggi
+        // sejak awal agar gulir vertikal tidak lompat sebelum gambar termuat.
+        for (var i = 0; i < pages.length; i++) {
+          final ratio = pages[i].heightRatio;
+          if (ratio != null) _aspects.putIfAbsent(i, () => ratio);
+        }
+
         if (previousWidth > 0 && (previousWidth - width).abs() > 0.5) {
           final scaled = _lastOffset * (width / previousWidth);
           _lastOffset = scaled;
@@ -641,10 +648,11 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
             return ReaderPageImage(
               key: ValueKey(page.imageUrl),
               url: page.imageUrl,
+              headers: page.headers,
               number: index + 1,
               width: width,
               decodeWidth: decodeWidth,
-              knownAspect: _aspects[index],
+              knownAspect: _aspects[index] ?? page.heightRatio,
               onAspect: (aspect) => _onPageAspect(index, aspect),
               placeholderColor: settings.background.placeholderColor,
               placeholderTextColor: settings.background.placeholderTextColor,
@@ -700,12 +708,13 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
           return HorizontalPageImage(
             key: ValueKey(page.imageUrl),
             url: page.imageUrl,
+            headers: page.headers,
             number: index + 1,
             width: width,
             height: height,
             decodeWidth: decodeWidth,
             fit: settings.pageFit,
-            knownAspect: _aspects[index],
+            knownAspect: _aspects[index] ?? page.heightRatio,
             onAspect: (aspect) => _onPageAspect(index, aspect),
             placeholderColor: settings.background.placeholderColor,
             placeholderTextColor: settings.background.placeholderTextColor,

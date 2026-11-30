@@ -176,4 +176,65 @@ void main() {
     final tmp = Directory(p.join(root.path, 'downloads', 'mangadex', 'm1', 'c1.tmp'));
     expect(await tmp.exists(), isFalse);
   });
+
+  test('enqueue meneruskan header khusus dari ChapterPage saat mengunduh', () async {
+    final source = FakeComicSource(
+      'shinigami',
+      onPages: (chapterId) async => const [
+        ChapterPage(
+          index: 0,
+          imageUrl: 'https://cdn.shinigami.gg/chapter/1.jpg',
+          width: 800,
+          height: 1200,
+          headers: {
+            'Referer': 'https://s1.shinigami.mx/',
+            'Origin': 'https://s1.shinigami.mx',
+          },
+        ),
+      ],
+    );
+    final repo = ComicRepositoryImpl(SourceRegistry([source]));
+    final client = DioClient();
+    Map<String, dynamic>? capturedHeaders;
+    client.dio.httpClientAdapter = _BytesAdapter((options) {
+      capturedHeaders = options.headers;
+      return ResponseBody.fromBytes(Uint8List.fromList([1, 2, 3]), 200);
+    });
+
+    final service = DownloadService(
+      database: database,
+      repository: repo,
+      downloadsRoot: () async => Directory(p.join(root.path, 'downloads')),
+      client: client,
+    );
+
+    await database.into(database.comics).insert(
+          db.ComicsCompanion.insert(
+            id: 'shinigami:m1',
+            sourceId: 'shinigami',
+            remoteId: 'm1',
+            title: 'Demonic Emperor',
+            sourceUrl: 'https://s1.shinigami.mx/series/m1',
+          ),
+        );
+
+    await service.enqueue(
+      sourceId: 'shinigami',
+      comicRemoteId: 'm1',
+      chapterRemoteId: 'c1',
+    );
+
+    Map<String, DownloadTaskInfo> latest = const {};
+    for (var i = 0; i < 30; i++) {
+      latest = await service
+          .watchComicDownloads(sourceId: 'shinigami', comicRemoteId: 'm1')
+          .first;
+      if (latest['c1']?.status == DownloadStatus.completed) break;
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+
+    expect(latest['c1']?.status, DownloadStatus.completed);
+    expect(capturedHeaders?['Referer'], 'https://s1.shinigami.mx/');
+    expect(capturedHeaders?['Origin'], 'https://s1.shinigami.mx');
+  });
 }
