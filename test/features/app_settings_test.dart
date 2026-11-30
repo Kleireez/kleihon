@@ -41,7 +41,11 @@ void main() {
 
     test('toJson dan fromJson saling membalik', () {
       for (final mode in AppThemeMode.values) {
-        final original = AppSettings(themeMode: mode);
+        final original = AppSettings(
+          themeMode: mode,
+          updateNotificationsEnabled: false,
+          updateCheckInterval: UpdateCheckInterval.every3h,
+        );
         expect(AppSettings.fromJson(original.toJson()), original);
       }
     });

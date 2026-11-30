@@ -13,6 +13,7 @@ import '../../shared/providers/active_source_provider.dart';
 import '../../shared/providers/history_providers.dart';
 import '../../shared/providers/search_history_providers.dart';
 import '../../shared/providers/storage_providers.dart';
+import '../../shared/providers/update_providers.dart';
 import '../reader/reader_settings_sheet.dart';
 import 'app_settings.dart';
 import 'app_settings_labels.dart';
@@ -133,6 +134,88 @@ class SettingsPage extends ConsumerWidget {
       messenger.showSnackBar(
         const SnackBar(content: Text('Gagal membersihkan cache.')),
       );
+    }
+  }
+
+  Future<void> _setUpdateNotifications(
+    BuildContext context,
+    WidgetRef ref,
+    AppSettings settings,
+    bool enabled,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context)..clearSnackBars();
+    if (enabled) {
+      final granted = await ref
+          .read(updateNotificationServiceProvider)
+          .requestPermission();
+      if (!granted) {
+        if (!context.mounted) return;
+        messenger.showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Izin notifikasi ditolak. Aktifkan lewat pengaturan HP.',
+            ),
+          ),
+        );
+        return;
+      }
+    }
+
+    final next = settings.copyWith(updateNotificationsEnabled: enabled);
+    await ref.read(appSettingsProvider.notifier).update(next);
+    await ref
+        .read(updateBackgroundSchedulerProvider)
+        .sync(enabled: enabled, interval: next.updateCheckInterval.duration);
+  }
+
+  Future<void> _setUpdateInterval(
+    WidgetRef ref,
+    AppSettings settings,
+    UpdateCheckInterval interval,
+  ) async {
+    final next = settings.copyWith(updateCheckInterval: interval);
+    await ref.read(appSettingsProvider.notifier).update(next);
+    await ref
+        .read(updateBackgroundSchedulerProvider)
+        .sync(
+          enabled: next.updateNotificationsEnabled,
+          interval: interval.duration,
+        );
+  }
+
+  Future<void> _checkUpdatesNow(BuildContext context, WidgetRef ref) async {
+    final messenger = ScaffoldMessenger.of(context)..clearSnackBars();
+    messenger.showSnackBar(
+      const SnackBar(content: Text('Memeriksa chapter baru...')),
+    );
+    try {
+      final updates = await ref.read(chapterUpdateCheckerProvider).check();
+      if (updates.isNotEmpty) {
+        final notifications = ref.read(updateNotificationServiceProvider);
+        await notifications.requestPermission();
+        await notifications.showUpdates(updates);
+      }
+      if (!context.mounted) return;
+      final total = updates.fold<int>(0, (sum, u) => sum + u.newChapters.length);
+      messenger
+        ..clearSnackBars()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              total > 0
+                  ? '$total chapter baru ditemukan di ${updates.length} komik.'
+                  : 'Belum ada chapter baru untuk komik yang diikuti.',
+            ),
+          ),
+        );
+    } catch (e, s) {
+      appLogger.e('Gagal memeriksa update chapter', error: e, stackTrace: s);
+      if (!context.mounted) return;
+      messenger
+        ..clearSnackBars()
+        ..showSnackBar(
+          const SnackBar(content: Text('Gagal memeriksa update chapter.')),
+        );
     }
   }
 
@@ -257,6 +340,58 @@ class SettingsPage extends ConsumerWidget {
                 ),
                 if (i < sources.length - 1) const Divider(height: 1),
               ],
+            ],
+          ),
+          const _SectionHeader(
+            icon: Icons.notifications_outlined,
+            title: 'Notifikasi update',
+          ),
+          _SettingsCard(
+            children: [
+              SwitchListTile(
+                secondary: Icon(
+                  Icons.notifications_active_outlined,
+                  color: scheme.primary,
+                ),
+                title: const Text('Notifikasi chapter baru'),
+                subtitle: const Text(
+                  'Kirim notifikasi saat komik yang diikuti di Library '
+                  'merilis chapter baru.',
+                ),
+                value: settings.updateNotificationsEnabled,
+                onChanged: (value) =>
+                    _setUpdateNotifications(context, ref, settings, value),
+              ),
+              const Divider(height: 1),
+              ListTile(
+                enabled: settings.updateNotificationsEnabled,
+                leading: Icon(Icons.schedule_rounded, color: scheme.primary),
+                title: const Text('Frekuensi pemeriksaan'),
+                subtitle: Text(settings.updateCheckInterval.label),
+                trailing: PopupMenuButton<UpdateCheckInterval>(
+                  enabled: settings.updateNotificationsEnabled,
+                  tooltip: 'Pilih frekuensi',
+                  initialValue: settings.updateCheckInterval,
+                  onSelected: (value) =>
+                      _setUpdateInterval(ref, settings, value),
+                  itemBuilder: (context) => [
+                    for (final interval in UpdateCheckInterval.values)
+                      PopupMenuItem(
+                        value: interval,
+                        child: Text(interval.label),
+                      ),
+                  ],
+                ),
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: Icon(Icons.refresh_rounded, color: scheme.primary),
+                title: const Text('Periksa chapter baru sekarang'),
+                subtitle: const Text(
+                  'Cek semua komik di Library yang mengaktifkan Ikuti update.',
+                ),
+                onTap: () => _checkUpdatesNow(context, ref),
+              ),
             ],
           ),
           const _SectionHeader(

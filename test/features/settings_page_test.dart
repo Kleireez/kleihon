@@ -6,6 +6,7 @@ import 'package:kleihon/features/reader/reader_settings.dart';
 import 'package:kleihon/features/settings/app_settings.dart';
 import 'package:kleihon/features/settings/app_settings_providers.dart';
 import 'package:kleihon/features/settings/settings_page.dart';
+import 'package:material_ui/material_ui.dart' show Size;
 
 import '../helpers/fake_app_settings_store.dart';
 import '../helpers/fake_comic_source.dart';
@@ -24,6 +25,7 @@ Future<void> pumpSettings(
   FakeStorageService? storage,
 }) async {
   useTallScreen(tester);
+  tester.view.physicalSize = const Size(800, 2200);
   await tester.pumpWidget(
     testApp(
       source: FakeComicSource('local'),
@@ -46,6 +48,8 @@ void main() {
     expect(find.text('Tema'), findsOneWidget);
     expect(find.text('Reader'), findsOneWidget);
     expect(find.text('Mode baca'), findsOneWidget);
+    expect(find.text('Notifikasi update'), findsOneWidget);
+    expect(find.text('Notifikasi chapter baru'), findsOneWidget);
     expect(find.text('Penyimpanan'), findsOneWidget);
     expect(find.text('Data pribadi'), findsOneWidget);
     expect(find.text('Hapus riwayat baca'), findsOneWidget);
@@ -226,4 +230,24 @@ void main() {
       expect(find.text('Kebijakan Privasi KleiHon'), findsOneWidget);
     },
   );
+
+  testWidgets('notifikasi chapter baru bisa dimatikan dan dihidupkan', (
+    tester,
+  ) async {
+    final store = InMemoryAppSettingsStore();
+    await pumpSettings(tester, appSettingsStore: store);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(SettingsPage)),
+    );
+    expect(container.read(appSettingsProvider).updateNotificationsEnabled, true);
+
+    await tester.tap(find.text('Notifikasi chapter baru'));
+    await tester.pumpAndSettle();
+
+    expect(
+      container.read(appSettingsProvider).updateNotificationsEnabled,
+      false,
+    );
+    expect(store.saved.last.updateNotificationsEnabled, false);
+  });
 }

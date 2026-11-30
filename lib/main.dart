@@ -2,7 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app/app.dart';
+import 'data/updates/update_background_scheduler.dart';
 import 'features/settings/app_settings.dart';
+import 'features/settings/app_settings_labels.dart';
 import 'features/settings/app_settings_providers.dart';
 import 'features/settings/app_settings_store.dart';
 
@@ -16,6 +18,13 @@ Future<void> main() async {
   } catch (_) {
     initial = AppSettings.defaults;
   }
+
+  const scheduler = UpdateBackgroundScheduler();
+  await scheduler.initialize();
+  await scheduler.sync(
+    enabled: initial.updateNotificationsEnabled,
+    interval: initial.updateCheckInterval.duration,
+  );
 
   runApp(
     ProviderScope(

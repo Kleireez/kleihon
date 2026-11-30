@@ -371,6 +371,14 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Selesai'), findsOneWidget);
+    final readTile = tester.widget<Opacity>(
+      find.byKey(const ValueKey('chapter-c1')),
+    );
+    final unreadTile = tester.widget<Opacity>(
+      find.byKey(const ValueKey('chapter-c2')),
+    );
+    expect(readTile.opacity, lessThan(1));
+    expect(unreadTile.opacity, 1);
 
     await tester.tap(find.text('Lanjut membaca'));
     await tester.pumpAndSettle();
@@ -398,6 +406,45 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('READER local/c1'), findsOneWidget);
+  });
+
+  testWidgets('chapter baru menampilkan waktu relatif dan lencana BARU', (
+    tester,
+  ) async {
+    useTallScreen(tester);
+    final now = DateTime.now();
+    final source = FakeComicSource(
+      'local',
+      onChapters: (_, page) async => PagedResult(
+        items: [
+          Chapter(
+            sourceId: 'local',
+            comicRemoteId: 'k1',
+            remoteId: 'old',
+            title: 'Chapter 1',
+            chapterUrl: 'local://k1/old',
+            publishedAt: DateTime(2025, 1, 10),
+          ),
+          Chapter(
+            sourceId: 'local',
+            comicRemoteId: 'k1',
+            remoteId: 'fresh',
+            title: 'Chapter 2',
+            chapterUrl: 'local://k1/fresh',
+            publishedAt: now.subtract(const Duration(minutes: 10)),
+          ),
+        ],
+        page: page,
+        hasNext: false,
+      ),
+    );
+
+    await tester.pumpWidget(testApp(source: source, router: detailRouter()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('10 menit lalu'), findsOneWidget);
+    expect(find.text('10/01/2025'), findsOneWidget);
+    expect(find.text('BARU'), findsOneWidget);
   });
 
   testWidgets('tombol bookmark menambah dan menghapus dari Library', (

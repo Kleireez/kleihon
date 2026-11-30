@@ -9,6 +9,7 @@ import '../../domain/entities/bookmark.dart';
 import '../../domain/entities/reading_status.dart';
 import '../../domain/usecases/library_logic.dart';
 import '../../shared/providers/bookmark_providers.dart';
+import '../../shared/providers/update_providers.dart';
 import '../../shared/widgets/comic_cover.dart';
 import 'library_labels.dart';
 import 'library_providers.dart';
@@ -25,11 +26,45 @@ class LibraryPage extends ConsumerStatefulWidget {
 class _LibraryPageState extends ConsumerState<LibraryPage> {
   late final TextEditingController _search;
   final FocusNode _searchFocus = FocusNode();
+  bool _checkingUpdates = false;
 
   @override
   void initState() {
     super.initState();
     _search = TextEditingController(text: ref.read(libraryViewProvider).query);
+  }
+
+  Future<void> _checkUpdates() async {
+    if (_checkingUpdates) return;
+    setState(() => _checkingUpdates = true);
+    final messenger = ScaffoldMessenger.of(context)..clearSnackBars();
+    try {
+      final updates = await ref.read(chapterUpdateCheckerProvider).check();
+      if (updates.isNotEmpty) {
+        final notifications = ref.read(updateNotificationServiceProvider);
+        await notifications.requestPermission();
+        await notifications.showUpdates(updates);
+      }
+      if (!mounted) return;
+      final total = updates.fold<int>(0, (sum, u) => sum + u.newChapters.length);
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            total > 0
+                ? '$total chapter baru ditemukan di ${updates.length} komik.'
+                : 'Belum ada chapter baru untuk komik yang diikuti.',
+          ),
+        ),
+      );
+    } catch (e, s) {
+      appLogger.e('Gagal memeriksa update chapter', error: e, stackTrace: s);
+      if (!mounted) return;
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Gagal memeriksa update chapter.')),
+      );
+    } finally {
+      if (mounted) setState(() => _checkingUpdates = false);
+    }
   }
 
   @override
@@ -140,6 +175,17 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
           ],
         ),
         actions: [
+          IconButton(
+            tooltip: 'Periksa chapter baru',
+            onPressed: _checkingUpdates ? null : _checkUpdates,
+            icon: _checkingUpdates
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Icon(Icons.sync_rounded, color: scheme.onSurface),
+          ),
           PopupMenuButton<LibrarySort>(
             tooltip: 'Urutkan',
             icon: Icon(Icons.swap_vert_rounded, color: scheme.onSurface),

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -47,6 +49,23 @@ class _ComicDetailPageState extends ConsumerState<ComicDetailPage> {
   /// Setelah komik dihapus, layar dikosongkan supaya tidak sempat
   /// menampilkan error "tidak ditemukan" saat transisi kembali.
   bool _deleted = false;
+
+  /// Menggambar ulang tiap menit supaya "10 menit lalu" tetap akurat.
+  Timer? _clock;
+
+  @override
+  void initState() {
+    super.initState();
+    _clock = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _clock?.cancel();
+    super.dispose();
+  }
 
   ComicKey get _key => (sourceId: widget.sourceId, comicId: widget.comicId);
 
@@ -398,26 +417,63 @@ class _ComicDetailPageState extends ConsumerState<ComicDetailPage> {
                 itemBuilder: (context, index) {
                   final chapter = chapters[index];
                   final entry = progress[chapter.remoteId];
+                  final now = DateTime.now();
                   final subtitle = chapterSubtitle(
                     published: chapter.publishedAt,
                     progress: entry,
+                    now: now,
                   );
+                  final read = entry?.isCompleted == true;
+                  final fresh =
+                      !read && isNewChapter(chapter.publishedAt, now: now);
                   final scheme = Theme.of(context).colorScheme;
-                  return Material(
-                    color: scheme.surfaceContainer,
+                  // Chapter yang sudah selesai dibaca dibuat gelap/redup.
+                  return Opacity(
+                    key: ValueKey('chapter-${chapter.remoteId}'),
+                    opacity: read ? 0.45 : 1,
+                    child: Material(
+                    color: read
+                        ? scheme.surfaceContainerLowest
+                        : scheme.surfaceContainer,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                       side: BorderSide(color: AppTheme.hairlineOf(context)),
                     ),
                     clipBehavior: Clip.antiAlias,
                     child: ListTile(
-                      title: Text(
-                        chapter.title,
-                        style: entry?.isCompleted == true
-                            ? TextStyle(color: muted)
-                            : null,
+                      title: Row(
+                        children: [
+                          if (read) ...[
+                            Icon(
+                              Icons.check_circle_rounded,
+                              size: 16,
+                              color: muted,
+                            ),
+                            const SizedBox(width: 6),
+                          ],
+                          Expanded(
+                            child: Text(
+                              chapter.title,
+                              style: read ? TextStyle(color: muted) : null,
+                            ),
+                          ),
+                          if (fresh) ...[
+                            const SizedBox(width: 8),
+                            const _NewBadge(),
+                          ],
+                        ],
                       ),
-                      subtitle: subtitle == null ? null : Text(subtitle),
+                      subtitle: subtitle == null
+                          ? null
+                          : Text(
+                              subtitle,
+                              style: fresh
+                                  ? TextStyle(
+                                      color: scheme.primary,
+                                      fontWeight: FontWeight.w600,
+                                    )
+                                  : null,
+                            ),
                       trailing: _isLocal
                           ? PopupMenuButton<String>(
                               tooltip: 'Opsi chapter',
@@ -436,11 +492,38 @@ class _ComicDetailPageState extends ConsumerState<ComicDetailPage> {
                             ),
                       onTap: () => _open(chapter),
                     ),
+                    ),
                   );
                 },
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// Penanda kecil untuk chapter yang baru terbit.
+class _NewBadge extends StatelessWidget {
+  const _NewBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: scheme.primary,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        'BARU',
+        style: TextStyle(
+          color: scheme.onPrimary,
+          fontSize: 10,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.5,
+        ),
       ),
     );
   }

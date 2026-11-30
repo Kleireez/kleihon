@@ -33,24 +33,71 @@ void main() {
     });
   });
 
+  group('isNewChapter', () {
+    final now = DateTime(2026, 11, 30, 12, 0);
+
+    test('true dalam rentang 3 hari terakhir', () {
+      expect(
+        isNewChapter(now.subtract(const Duration(minutes: 10)), now: now),
+        isTrue,
+      );
+      expect(
+        isNewChapter(now.subtract(const Duration(days: 2)), now: now),
+        isTrue,
+      );
+    });
+
+    test('false untuk chapter lama atau tanpa tanggal', () {
+      expect(
+        isNewChapter(now.subtract(const Duration(days: 3)), now: now),
+        isFalse,
+      );
+      expect(isNewChapter(null, now: now), isFalse);
+    });
+  });
+
   group('chapterSubtitle', () {
-    test('menggabungkan tanggal dan progres', () {
+    final now = DateTime(2026, 11, 30, 12, 0);
+
+    test('menggabungkan tanggal lama dan progres', () {
       expect(
         chapterSubtitle(
           published: DateTime(2026, 11, 5),
           progress: progress(page: 3, count: 10),
+          now: now,
         ),
         '05/11/2026 • Halaman 4 / 10',
       );
     });
 
-    test('hanya tanggal, hanya progres, atau tidak ada', () {
-      expect(chapterSubtitle(published: DateTime(2026, 11, 5)), '05/11/2026');
+    test('chapter baru memakai waktu relatif', () {
       expect(
-        chapterSubtitle(progress: progress(page: 9, count: 10)),
+        chapterSubtitle(
+          published: now.subtract(const Duration(minutes: 10)),
+          now: now,
+        ),
+        '10 menit lalu',
+      );
+      expect(
+        chapterSubtitle(
+          published: now.subtract(const Duration(hours: 1)),
+          progress: progress(page: 3, count: 10),
+          now: now,
+        ),
+        '1 jam lalu • Halaman 4 / 10',
+      );
+    });
+
+    test('hanya tanggal, hanya progres, atau tidak ada', () {
+      expect(
+        chapterSubtitle(published: DateTime(2026, 11, 5), now: now),
+        '05/11/2026',
+      );
+      expect(
+        chapterSubtitle(progress: progress(page: 9, count: 10), now: now),
         'Selesai',
       );
-      expect(chapterSubtitle(), isNull);
+      expect(chapterSubtitle(now: now), isNull);
     });
   });
 }

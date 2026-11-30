@@ -31,3 +31,21 @@ extension AppColorPaletteInfo on AppColorPalette {
     AppColorPalette.jade => const Color(0xFF57B382),
   };
 }
+
+extension UpdateCheckIntervalInfo on UpdateCheckInterval {
+  String get label => switch (this) {
+    UpdateCheckInterval.every30m => 'Setiap 30 menit',
+    UpdateCheckInterval.every1h => 'Setiap 1 jam',
+    UpdateCheckInterval.every3h => 'Setiap 3 jam',
+    UpdateCheckInterval.every6h => 'Setiap 6 jam',
+    UpdateCheckInterval.every12h => 'Setiap 12 jam',
+  };
+
+  Duration get duration => switch (this) {
+    UpdateCheckInterval.every30m => const Duration(minutes: 30),
+    UpdateCheckInterval.every1h => const Duration(hours: 1),
+    UpdateCheckInterval.every3h => const Duration(hours: 3),
+    UpdateCheckInterval.every6h => const Duration(hours: 6),
+    UpdateCheckInterval.every12h => const Duration(hours: 12),
+  };
+}

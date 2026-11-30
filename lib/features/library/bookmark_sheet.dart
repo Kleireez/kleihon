@@ -4,7 +4,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/theme/app_theme.dart';
 import '../../domain/entities/reading_status.dart';
 import '../../shared/providers/bookmark_providers.dart';
+import '../../shared/providers/update_providers.dart';
 import '../comic_detail/comic_detail_providers.dart';
+import '../settings/app_settings_labels.dart';
+import '../settings/app_settings_providers.dart';
 import 'library_labels.dart';
 import 'library_providers.dart';
 
@@ -96,15 +99,29 @@ class BookmarkSheet extends ConsumerWidget {
               child: SwitchListTile(
                 title: const Text('Ikuti update'),
                 subtitle: const Text(
-                  'Tersimpan di Library. Pemeriksaan update tersedia untuk '
-                  'sumber online.',
+                  'Kirim notifikasi ke HP saat ada chapter baru dari sumber '
+                  'online.',
                 ),
                 value: bookmark.followUpdates,
-                onChanged: (value) => repository.setFollowUpdates(
-                  sourceId: comicKey.sourceId,
-                  comicRemoteId: comicKey.comicId,
-                  follow: value,
-                ),
+                onChanged: (value) async {
+                  await repository.setFollowUpdates(
+                    sourceId: comicKey.sourceId,
+                    comicRemoteId: comicKey.comicId,
+                    follow: value,
+                  );
+                  if (!value) return;
+                  final settings = ref.read(appSettingsProvider);
+                  if (!settings.updateNotificationsEnabled) return;
+                  await ref
+                      .read(updateNotificationServiceProvider)
+                      .requestPermission();
+                  await ref
+                      .read(updateBackgroundSchedulerProvider)
+                      .sync(
+                        enabled: true,
+                        interval: settings.updateCheckInterval.duration,
+                      );
+                },
               ),
             ),
           ],
